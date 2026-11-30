@@ -23,22 +23,22 @@
     <aside id="sidebar" class="w-64 bg-gray-900 text-white flex flex-col md:block hidden">
         <div class="p-4 border-b border-gray-800 flex justify-between items-center">
             <span class="text-lg font-bold">Neuro</span>
-            <a href="/logout" class="text-xs text-gray-300 hover:text-white">Выйти</a>
+            <a href="/logout" data-testid="logout-link" class="text-xs text-gray-300 hover:text-white">Выйти</a>
         </div>
         <div class="p-3 space-y-2">
-            <a href="/" class="block text-sm text-gray-300 hover:text-white">Главная</a>
+            <a href="/" data-testid="nav-home" class="block text-sm text-gray-300 hover:text-white">Главная</a>
             {% if user and user.role in ['teamlead', 'admin'] %}
-            <a href="/" class="block text-sm text-gray-300 hover:text-white" onclick="document.getElementById('team-modal').classList.remove('hidden'); return false;">+ Командный чат</a>
+            <a href="/" data-testid="nav-create-team-chat" class="block text-sm text-gray-300 hover:text-white" onclick="document.getElementById('team-modal').classList.remove('hidden'); return false;">+ Командный чат</a>
             {% endif %}
             {% if user and user.role == 'admin' %}
-            <a href="/settings/api" class="block text-sm text-gray-300 hover:text-white">Настройки API</a>
+            <a href="/settings/api" data-testid="nav-api-settings" class="block text-sm text-gray-300 hover:text-white">Настройки API</a>
             {% endif %}
         </div>
         <div class="px-3 mt-2 flex-1 overflow-y-auto max-h-[calc(100vh-14rem)]">
             {% include 'components/chat_list.html' %}
         </div>
         <div class="p-3 border-t border-gray-800">
-            <button class="w-full bg-blue-600 hover:bg-blue-700 text-sm py-2 rounded"
+            <button data-testid="btn-open-new-chat-modal" class="w-full bg-blue-600 hover:bg-blue-700 text-sm py-2 rounded"
                     onclick="document.getElementById('new-chat').classList.remove('hidden')">+ Новый чат</button>
         </div>
     </aside>
@@ -46,13 +46,13 @@
     <!-- Mobile header -->
     <div class="md:hidden fixed top-0 left-0 right-0 bg-gray-900 text-white p-3 flex justify-between z-40">
         <span class="font-bold">Neuro</span>
-        <button onclick="document.getElementById('sidebar').classList.toggle('hidden')" class="text-sm">☰</button>
+        <button onclick="document.getElementById('sidebar').classList.toggle('hidden')" data-testid="btn-toggle-sidebar" class="text-sm">☰</button>
     </div>
 
     <!-- Main -->
     <main class="flex-1 p-6 md:ml-0 mt-12 md:mt-0">
         {% if not is_active %}
-        <div class="mb-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 rounded">
+        <div data-testid="banner-service-unavailable" class="mb-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-3 rounded">
             {{ banner_text }}
         </div>
         {% endif %}
@@ -61,11 +61,11 @@
 </div>
 
 <!-- New chat modal -->
-<div id="new-chat" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+<div id="new-chat" data-testid="modal-new-chat" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
     <div class="bg-white p-6 rounded shadow-lg w-96">
         <h3 class="text-lg font-bold mb-3">Новый чат</h3>
         <form method="post" action="/chats">
-            <input name="title" maxlength="50" required placeholder="Название чата"
+            <input name="title" data-testid="input-new-chat-title" maxlength="50" required placeholder="Название чата"
                    class="w-full border p-2 rounded mb-3">
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('new-chat').classList.add('hidden')"
@@ -77,16 +77,16 @@
 </div>
 
 {% if user and user.role in ['teamlead', 'admin'] %}
-<div id="team-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+<div id="team-modal" data-testid="modal-team-chat" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
     <div class="bg-white p-6 rounded shadow-lg w-96">
         <h3 class="text-lg font-bold mb-3">Новый командный чат</h3>
         <form method="post" action="/chats/team">
-            <input name="title" maxlength="50" required placeholder="Название командного чата"
+            <input name="title" data-testid="input-team-chat-title" maxlength="50" required placeholder="Название командного чата"
                    class="w-full border p-2 rounded mb-3">
             <div class="flex justify-end gap-2">
-                <button type="button" onclick="document.getElementById('team-modal').classList.add('hidden')"
+                <button type="button" data-testid="btn-cancel-new-chat" onclick="document.getElementById('team-modal').classList.add('hidden')"
                         class="px-3 py-1 rounded border">Отмена</button>
-                <button class="px-3 py-1 rounded bg-blue-600 text-white">Создать</button>
+                <button data-testid="btn-submit-new-chat" class="px-3 py-1 rounded bg-blue-600 text-white">Создать</button>
             </div>
         </form>
     </div>
