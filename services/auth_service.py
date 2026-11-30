@@ -16,6 +16,8 @@ from models import User
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+BLOCKED_MESSAGE = "Ваша учётная запись заблокирована. Обратитесь к администратору"
+
 
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
@@ -74,6 +76,10 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Пользователь не найден")
+
+    # Блокировка проверяется на каждом запросе, поэтому сессия инвалидируется сразу.
+    if getattr(user, "is_blocked", False):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=BLOCKED_MESSAGE)
 
     now = datetime.utcnow()
     if user.last_activity_at is not None:

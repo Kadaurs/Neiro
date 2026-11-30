@@ -31,6 +31,8 @@
             <a href="/" data-testid="nav-create-team-chat" class="block text-sm text-gray-300 hover:text-white" onclick="document.getElementById('team-modal').classList.remove('hidden'); return false;">+ Командный чат</a>
             {% endif %}
             {% if user and user.role == 'admin' %}
+            <div class="text-xs uppercase text-gray-500 mt-3 mb-1">Администрирование</div>
+            <a href="/admin/users" data-testid="nav-admin-users" class="block text-sm text-gray-300 hover:text-white">Пользователи</a>
             <a href="/settings/api" data-testid="nav-api-settings" class="block text-sm text-gray-300 hover:text-white">Настройки API</a>
             {% endif %}
         </div>
@@ -64,13 +66,14 @@
 <div id="new-chat" data-testid="modal-new-chat" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
     <div class="bg-white p-6 rounded shadow-lg w-96">
         <h3 class="text-lg font-bold mb-3">Новый чат</h3>
-        <form method="post" action="/chats">
+        <form method="post" action="/chats" data-testid="form-new-chat">
             <input name="title" data-testid="input-new-chat-title" maxlength="50" required placeholder="Название чата"
                    class="w-full border p-2 rounded mb-3">
             <div class="flex justify-end gap-2">
-                <button type="button" onclick="document.getElementById('new-chat').classList.add('hidden')"
+                <button type="button" data-testid="btn-cancel-create-chat"
+                        onclick="document.getElementById('new-chat').classList.add('hidden')"
                         class="px-3 py-1 rounded border">Отмена</button>
-                <button class="px-3 py-1 rounded bg-blue-600 text-white">Создать</button>
+                <button data-testid="btn-submit-create-chat" class="px-3 py-1 rounded bg-blue-600 text-white">Создать</button>
             </div>
         </form>
     </div>
@@ -80,7 +83,7 @@
 <div id="team-modal" data-testid="modal-team-chat" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
     <div class="bg-white p-6 rounded shadow-lg w-96">
         <h3 class="text-lg font-bold mb-3">Новый командный чат</h3>
-        <form method="post" action="/chats/team">
+        <form method="post" action="/chats/team" data-testid="form-team-chat">
             <input name="title" data-testid="input-team-chat-title" maxlength="50" required placeholder="Название командного чата"
                    class="w-full border p-2 rounded mb-3">
             <div class="flex justify-end gap-2">

@@ -10,10 +10,11 @@ from fastapi.templating import Jinja2Templates
 from passlib.context import CryptContext
 
 from config import settings
-from database import Base, SessionLocal, engine
+from database import Base, SessionLocal, engine, run_simple_migrations
 from middleware.session_activity import SessionActivityMiddleware
 from models import SystemSettings, User
-from routers import auth, chats, files, settings as settings_router
+from routers import admin, auth, chats, files, settings as settings_router
+from services.auth_service import BLOCKED_MESSAGE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("neuro")
@@ -46,13 +47,6 @@ def seed_data() -> None:
                 logger.info("=" * 60)
                 logger.info(f"Создан пользователь: {u_data['email']} / {u_data['password']}")
                 logger.info("=" * 60)
-            else:
-                # Восстанавливаем роль, если она была изменена
-                if user.role != u_data["role"]:
-                    user.role = u_data["role"]
-                    db.commit()
-                    logger.info(f"Роль {u_data['email']} восстановлена на '{u_data['role']}'")
-
         if not db.get(SystemSettings, 1):
             db.add(SystemSettings(id=1, hf_api_url="", hf_api_key="", model_id="", is_active=False))
             db.commit()
@@ -61,8 +55,9 @@ def seed_data() -> None:
         db.close()
 
 
-# create_all вместо Alembic (см. ТЗ)
+# create_all вместо Alembic (см. ТЗ) + безопасные ALTER TABLE для новых колонок
 Base.metadata.create_all(bind=engine)
+run_simple_migrations()
 
 app = FastAPI(title="Neuro MVP1")
 
@@ -76,6 +71,7 @@ app.include_router(auth.router)
 app.include_router(chats.router)
 app.include_router(files.router)
 app.include_router(settings_router.router)
+app.include_router(admin.router)
 
 
 @app.on_event("startup")
@@ -86,9 +82,13 @@ async def on_startup() -> None:
 @app.exception_handler(401)
 async def unauthorized_handler(request: Request, exc):
     """Любой 401 → редирект на /login (для браузера) или HX-Redirect для HTMX."""
+    login_url = "/login"
+    if getattr(exc, "detail", None) == BLOCKED_MESSAGE:
+        login_url += "?blocked=1"
+
     if request.headers.get("HX-Request"):
-        return HTMLResponse("", status_code=401, headers={"HX-Redirect": "/login"})
-    return RedirectResponse(url="/login", status_code=303)
+        return HTMLResponse("", status_code=401, headers={"HX-Redirect": login_url})
+    return RedirectResponse(url=login_url, status_code=303)
 
 
 @app.exception_handler(404)

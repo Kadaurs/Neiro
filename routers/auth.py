@@ -10,6 +10,7 @@ from datetime import datetime
 from database import get_db
 from models import User
 from services.auth_service import (
+    BLOCKED_MESSAGE,
     clear_auth_cookie,
     create_access_token,
     set_auth_cookie,
@@ -22,7 +23,11 @@ templates = Jinja2Templates(directory="templates")
 
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request, "error": None})
+    blocked = request.query_params.get("blocked") == "1"
+    return templates.TemplateResponse(
+        "login.html",
+        {"request": request, "error": BLOCKED_MESSAGE if blocked else None},
+    )
 
 
 @router.post("/login", response_class=HTMLResponse)
@@ -39,7 +44,17 @@ async def login_submit(
             {"request": request, "error": "Неверный логин или пароль"},
             status_code=400,
         )
-    user.last_activity_at = datetime.utcnow()
+
+    if getattr(user, "is_blocked", False):
+        return templates.TemplateResponse(
+            "login.html",
+            {"request": request, "error": BLOCKED_MESSAGE},
+            status_code=403,
+        )
+
+    now = datetime.utcnow()
+    user.last_activity_at = now
+    user.last_login_at = now
     db.commit()
 
     token = create_access_token(user.id)

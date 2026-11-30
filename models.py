@@ -24,7 +24,9 @@ class User(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="employee")  # employee|teamlead|admin
+    is_blocked = Column(Boolean, default=False, nullable=False, server_default="0")
     last_activity_at = Column(DateTime, nullable=True)
+    last_login_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     messages = relationship("Message", back_populates="user")
