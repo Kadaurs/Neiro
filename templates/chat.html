@@ -9,8 +9,8 @@
     <div class="border-b p-3 flex justify-between items-center">
         <div class="flex items-center gap-4">
             <div>
-                <h2 class="font-bold">{{ chat.title }}</h2>
-                <p class="text-xs text-gray-500">{{ 'Командный' if chat.type == 'team' else 'Личный' }} чат</p>
+                <h2 data-testid="chat-title" class="font-bold">{{ chat.title }}</h2>
+                <p data-testid="chat-type" class="text-xs text-gray-500">{{ 'Командный' if chat.type == 'team' else 'Личный' }} чат</p>
             </div>
 
             <!-- Кнопка удаления чата -->
@@ -34,18 +34,19 @@
 
         <!-- Поиск по истории -->
         <div class="flex gap-2 items-center">
-            <form method="get" action="/chats/{{ chat.id }}/search"
+            <form data-testid="form-search-messages" method="get" action="/chats/{{ chat.id }}/search"
                   hx-get="/chats/{{ chat.id }}/search"
                   hx-target="#messages" hx-trigger="submit" class="flex gap-2"
                   onsubmit="return document.getElementById('search-input').value.trim() !== ''">
-                <input type="text" id="search-input" name="q" placeholder="Поиск по истории" class="border p-1 rounded text-sm">
-                <button type="submit" class="text-sm px-2 py-1 bg-gray-200 rounded">Найти</button>
+                <input type="text" id="search-input" name="q" data-testid="input-search-query" placeholder="Поиск по истории" class="border p-1 rounded text-sm">
+                <button type="submit" button data-testid="btn-search-submit" class="text-sm px-2 py-1 bg-gray-200 rounded">Найти</button>
             </form>
 
             <!-- Кнопка отмены поиска -->
             <button hx-get="/chats/{{ chat.id }}/search?q="
                     hx-target="#messages"
                     onclick="document.getElementById('search-input').value = '';"
+                    data-testid="messages-container"
                     class="text-sm px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded"
                     title="Сбросить поиск">
                 ✕ Сбросить
@@ -70,6 +71,7 @@
     {% else %}
     <form id="message-form"
           class="border-t p-3 flex flex-col gap-2"
+          data-testid="form-send-message"
           hx-post="/chats/{{ chat.id }}/messages"
           hx-target="#messages"
           hx-swap="beforeend"
@@ -91,18 +93,18 @@
             </button>
 
             <div class="flex-1 flex flex-col">
-                <textarea name="content" id="message-input" rows="2" required
+                <textarea name="content" data-testid="input-message-content" id="message-input" rows="2" required
                           placeholder="{{ 'Упомяните @chatbot, чтобы получить ответ' if chat.type == 'team' else 'Введите сообщение...' }}"
                           class="w-full border p-2 rounded resize-none focus:outline-none focus:border-blue-500"></textarea>
                 <div id="char-counter" class="text-xs text-gray-400 text-right mt-1">0 / 15000</div>
             </div>
 
-            <button type="submit" id="submit-btn" class="bg-blue-600 text-white px-4 rounded h-[52px] disabled:opacity-50 disabled:cursor-not-allowed mt-0.5">
+            <button type="submit" id="submit-btn" button data-testid="btn-send-message" class="bg-blue-600 text-white px-4 rounded h-[52px] disabled:opacity-50 disabled:cursor-not-allowed mt-0.5">
                 Отправить
             </button>
-            <span id="sending" class="htmx-indicator text-sm text-gray-500 self-center">Печатает...</span>
+            <span id="sending" data-testid="indicator-sending" class="htmx-indicator text-sm text-gray-500 self-center">Печатает...</span>
         </div>
-        <div id="upload-error" class="text-red-500 text-xs hidden"></div>
+        <div id="upload-error" data-testid="banner-send-disabled" class="text-red-500 text-xs hidden"></div>
     </form>
     {% endif %}
 </div>
