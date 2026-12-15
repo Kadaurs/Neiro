@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     ALLOWED_EXTENSIONS: tuple = (".txt", ".log", ".csv", ".json")
     MAX_MESSAGE_LEN: int = 15000
 
+    # Экспорт переписки
+    MAX_EXPORT_SIZE: int = 10 * 1024 * 1024  # 10 MB
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

@@ -2,8 +2,10 @@
 # Главная страница со списком чатов, создание личных и командных чатов, просмотр чата,
 # отправка сообщения (с вызовом LLM), поиск по истории, удаление чата, выход из чата
 # и удаление участников.
+import logging
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
@@ -11,11 +13,22 @@ from config import settings
 from database import get_db
 from models import Chat, ChatUser, Message, SystemSettings, User
 from services.auth_service import get_current_user, require_teamlead_or_admin
+from services.export_service import (
+    EXPORT_FAILED_MESSAGE,
+    EXPORT_FORMATS,
+    EXPORT_LIMIT_MESSAGE,
+    ExportError,
+    build_export,
+    content_disposition,
+    make_export_filename,
+    media_type_for,
+)
 from services.file_service import delete_collection
 from services.llm_service import call_llm
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+logger = logging.getLogger("neuro")
 
 
 # ---------- helpers ----------
@@ -210,6 +223,75 @@ async def send_message(
     return HTMLResponse(html_response)
 
 
+# ---------- экспорт переписки ----------
+
+def _export_response(
+        chat_id: int,
+        fmt: str,
+        include_members,
+        include_files,
+        user: User,
+        db: Session,
+):
+    chat = _get_chat_or_403(db, chat_id, user)
+    fmt = (fmt or "txt").lower().lstrip(".")
+    if fmt not in EXPORT_FORMATS:
+        return JSONResponse({"detail": EXPORT_FAILED_MESSAGE}, status_code=400)
+
+    messages = (
+        db.query(Message)
+        .filter(Message.chat_id == chat_id)
+        .order_by(Message.id.asc())
+        .all()
+    )
+
+    # Для личного чата имя автора полезно всегда; для командного — по чекбоксу.
+    include_names = bool(include_members) if chat.type == "team" else True
+    include_file_names = bool(include_files)
+
+    try:
+        data = build_export(chat, messages, fmt, include_names, include_file_names)
+    except ExportError as exc:
+        status_code = 413 if exc.message == EXPORT_LIMIT_MESSAGE else 400
+        return JSONResponse({"detail": exc.message}, status_code=status_code)
+    except Exception:
+        logger.exception("Не удалось сформировать экспорт чата %s", chat_id)
+        return JSONResponse({"detail": EXPORT_FAILED_MESSAGE}, status_code=500)
+
+    filename = make_export_filename(chat.title, fmt)
+    return Response(
+        content=data,
+        media_type=media_type_for(fmt),
+        headers={"Content-Disposition": content_disposition(filename)},
+    )
+
+
+@router.post("/chats/{chat_id}/export")
+async def export_chat(
+        chat_id: int,
+        format: str = Form("txt"),
+        include_members: str = Form(None),
+        include_files: str = Form(None),
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+):
+    """Формирует .txt/.md файл с историей чата. Доступен любому участнику чата."""
+    return _export_response(chat_id, format, include_members, include_files, user, db)
+
+
+@router.get("/chats/{chat_id}/export")
+async def export_chat_get(
+        chat_id: int,
+        format: str = "txt",
+        include_members: bool = True,
+        include_files: bool = False,
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+):
+    """GET-вариант экспорта для прямых ссылок и автотестов."""
+    return _export_response(chat_id, format, include_members, include_files, user, db)
+
+
 # ---------- поиск по истории ----------
 
 @router.get("/chats/{chat_id}/search", response_class=HTMLResponse)
@@ -237,7 +319,9 @@ async def search_messages(
         search_query = q
 
     if not msgs:
-        return HTMLResponse('<div class="text-sm text-red-500 p-2">Ничего не найдено</div>')
+        return HTMLResponse(
+            '<div data-testid="msg-search-empty" class="text-sm text-red-500 p-2">Ничего не найдено</div>'
+        )
 
     html_response = ""
     for msg in msgs:
