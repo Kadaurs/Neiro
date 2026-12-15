@@ -57,7 +57,7 @@
             <button hx-get="/chats/{{ chat.id }}/search?q="
                     hx-target="#messages"
                     onclick="document.getElementById('search-input').value = '';"
-                    data-testid="btn-reset-search"
+                    data-testid="btn-search-cancel"
                     class="text-sm px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded"
                     title="Сбросить поиск">
                 ✕ Сбросить
@@ -70,6 +70,7 @@
          data-testid="messages-container"
          data-last-id="{{ messages[-1].id if messages else 0 }}"
          class="flex-1 overflow-y-auto p-4 space-y-3">
+         data-testid="messages-container"
         {% for m in messages %}
             {% include 'components/message.html' with context %}
         {% endfor %}
